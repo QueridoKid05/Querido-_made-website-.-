@@ -17,9 +17,9 @@
 
     .welcome-banner {
       text-align: center;
-      margin: 20px 16px 8px;
+      margin: 20px 16px 6px;
       color: #ff4081;
-      font-size: 1.5rem;
+      font-size: 1.45rem;
     }
 
     .holiday-banner {
@@ -36,11 +36,37 @@
 
     .holiday-hidden { display: none; }
 
+    .header-meta {
+      max-width: 780px;
+      margin: 0 auto 14px;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
     .subtitle {
-      text-align: center;
       color: #aaa;
       font-size: 0.9rem;
-      margin: 0 16px 16px;
+      margin: 0;
+    }
+
+    .stamp-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .stamp {
+      background-color: #242430;
+      border: 1px solid #44445a;
+      color: #ffd6e6;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
     }
 
     nav {
@@ -94,28 +120,48 @@
       background-color: #231e28;
     }
 
+    .capsule-card {
+      border-left: 4px solid #7dd3fc;
+      background: linear-gradient(180deg, #1b2430 0%, #1d1d26 100%);
+    }
+
     .prize-card {
       border: 1px solid #ff79a8;
       background: linear-gradient(180deg, #271b27 0%, #1d1d26 100%);
     }
 
-    .prize-grid {
+    .prize-grid, .envelope-grid, .progress-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
 
-    .prize-box {
+    .prize-box, .envelope-box, .progress-box {
       background-color: #262633;
       border: 1px solid #45455a;
       border-radius: 8px;
       padding: 12px;
     }
 
-    .prize-box.claimed {
+    .prize-box.claimed, .envelope-box.opened {
       border-color: #4ade80;
       background-color: #1b2a24;
+    }
+
+    .progress-num {
+      font-size: 1.35rem;
+      font-weight: bold;
+      color: #ff79a8;
+      margin-bottom: 2px;
+    }
+
+    .action-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background-color: #272433;
+      border: 1px dashed #ff79a8;
     }
 
     input, textarea, select {
@@ -152,24 +198,6 @@
 
     .mood-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
-    .chat-box {
-      background-color: #18181f;
-      border: 1px solid #333;
-      border-radius: 8px;
-      padding: 12px;
-      height: 280px;
-      overflow-y: auto;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .msg { padding: 8px 12px; border-radius: 10px; max-width: 80%; font-size: 0.92rem; }
-    .msg.me { background-color: #ff4081; color: #fff; align-self: flex-end; }
-    .msg.other { background-color: #2e2e3a; color: #eee; align-self: flex-start; }
-    .msg small { display: block; font-size: 0.72rem; opacity: 0.75; margin-top: 4px; }
-
     .feedback-item {
       border-left: 3px solid #ff4081;
       padding: 10px 12px;
@@ -203,9 +231,10 @@
     }
 
     .reader-actions { margin-top: 12px; }
-    .preview-wrap { margin-top: 14px; }
     .prize-note { font-size: 0.92rem; }
     .prize-prompt { color: #d1fae5; }
+    .capsule-tag { font-size: 0.78rem; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.05em; }
+    .envelope-link { display: inline-block; margin-top: 8px; color: #93c5fd; font-size: 0.88rem; }
 
     .status-ok { color: #4ade80; }
     .status-err { color: #f87171; }
@@ -217,18 +246,20 @@
   </style>
 </head>
 <body>
-  <h1 class="welcome-banner">Welcome back Dear QuietVyn...🤗🩷😜</h1>
+  <h1 id="welcomeBanner" class="welcome-banner">Welcome back Dear QuietVyn...🤗🩷😜</h1>
   <div id="holidayBanner" class="holiday-banner holiday-hidden"></div>
-  <p class="subtitle" id="userBadge">Not logged in</p>
+  <div class="header-meta">
+    <p class="subtitle" id="userBadge">Not logged in</p>
+    <div id="progressStamps" class="stamp-row nav-hidden"></div>
+  </div>
 
-  <nav id="mainNav">
+  <nav id="mainNav" class="nav-hidden">
     <button type="button" data-page="login">Login</button>
     <button type="button" data-page="home">Home</button>
     <button type="button" data-page="questions">Questions</button>
     <button type="button" data-page="stories">Adult Stories</button>
     <button type="button" data-page="quizzes">Quizzes</button>
     <button type="button" data-page="puzzles">Puzzles</button>
-    <button type="button" data-page="chat">Chat</button>
     <button type="button" data-page="feedback">Feedback</button>
     <button type="button" data-page="admin" id="adminNavBtn" class="nav-hidden">Admin Inbox</button>
   </nav>
@@ -236,36 +267,37 @@
   <section id="login" class="page active">
     <div class="card">
       <h2>Login</h2>
-      <p class="muted">QuietVyn passcode: <code>1234</code> | Admin passcode: <code>admin2026</code></p>
+      <p class="muted" id="loginGreetingHint">Enter your personal passcode to continue.</p>
       <input type="password" id="passwordInput" placeholder="Enter password">
       <button type="button" id="loginBtn">Login</button>
       <button type="button" id="logoutBtn" class="secondary">Logout</button>
       <p id="loginStatus"></p>
-
-      <div class="preview-wrap">
-        <label for="holidayPreviewSelect" class="muted">Holiday preview (Tanzania UTC+3):</label>
-        <select id="holidayPreviewSelect">
-          <option value="auto">Auto (Live Tanzania Date)</option>
-          <option value="xmas">Preview Dec 25 (Merry Christmas)</option>
-          <option value="boxing">Preview Dec 26 (Boxing Day Prizes)</option>
-        </select>
-      </div>
-
-      <div class="preview-wrap">
-        <label for="nightLockPreviewSelect" class="muted">Story night-lock preview (Tanzania 23:00 EAT):</label>
-        <select id="nightLockPreviewSelect">
-          <option value="auto">Auto (Locked until 23:00 EAT)</option>
-          <option value="unlocked">Preview Unlocked (23:00 Mode)</option>
-        </select>
-      </div>
     </div>
   </section>
 
   <section id="home" class="page">
+    <div class="card capsule-card">
+      <div class="capsule-tag" id="capsuleType">Login Capsule</div>
+      <p id="capsuleText" class="daily-q-text">Sign in to unwrap today's capsule.</p>
+      <button type="button" class="secondary" id="nextCapsuleBtn">Spin Another Capsule</button>
+    </div>
+
+    <div class="card">
+      <h2>Your Progression 🏆</h2>
+      <p class="muted" id="progressionSummary">Track how far you've come every time you sign in.</p>
+      <div id="progressGrid" class="progress-grid"></div>
+    </div>
+
     <div id="boxingDayCard" class="card prize-card holiday-hidden">
       <h2>🎁 Boxing Day Special Prizes for QuietVyn</h2>
       <p class="muted">Tap each gift box to unwrap your encouragement, sweet note, and a bonding prompt for us.</p>
       <div id="prizeGrid" class="prize-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sealed "Open When..." Envelopes ✉️</h2>
+      <p class="muted">Unwrap a note or song pick whenever the moment matches.</p>
+      <div id="envelopeGrid" class="envelope-grid"></div>
     </div>
 
     <div class="card">
@@ -284,6 +316,7 @@
         <button type="button" class="secondary" data-mood="Stressed 😮‍💨">Stressed 😮‍💨</button>
       </div>
       <p id="moodStatus" class="status-ok"></p>
+      <div id="moodActionBox" class="action-box holiday-hidden"></div>
     </div>
   </section>
 
@@ -355,17 +388,6 @@
     </div>
   </section>
 
-  <section id="chat" class="page">
-    <div class="card">
-      <h2>Chat Together 💬</h2>
-      <div class="chat-box" id="chatBox"></div>
-      <input type="text" id="chatInput" placeholder="Type a message...">
-      <button type="button" id="sendChatBtn">Send</button>
-      <button type="button" id="clearChatBtn" class="secondary">Clear Chat</button>
-      <p class="muted">Saved locally on this device (localStorage).</p>
-    </div>
-  </section>
-
   <section id="feedback" class="page">
     <div class="card">
       <h2>Send Feedback</h2>
@@ -385,6 +407,7 @@
     <div class="card">
       <h2>Admin Inbox (Only You)</h2>
       <p><strong>Latest Mood:</strong> <span id="adminMoodDisplay">No mood selected yet</span></p>
+      <p><strong>QuietVyn Progress:</strong> <span id="adminProgressDisplay">-</span></p>
     </div>
     <div class="card">
       <h3>Feedback Messages</h3>
@@ -398,22 +421,36 @@
     const YOUR_EMAIL = "your-email@example.com";
 
     const STORAGE_FEEDBACK = "qv_feedback_v1";
-    const STORAGE_CHAT = "qv_chat_v1";
     const STORAGE_MOOD = "qv_mood_v1";
     const STORAGE_CLAIMED_PRIZES = "qv_boxing_prizes_v1";
-    const STORAGE_HOLIDAY_PREVIEW = "qv_holiday_preview_v1";
-    const STORAGE_NIGHT_LOCK_PREVIEW = "qv_night_lock_preview_v1";
     const STORAGE_READ_STORIES = "qv_read_stories_v1";
+    const STORAGE_OPENED_ENVELOPES = "qv_opened_envelopes_v1";
+    const STORAGE_PROGRESS = "qv_progress_v1";
+    const STORAGE_LAST_CAPSULE = "qv_last_capsule_idx_v1";
 
     let currentRole = sessionStorage.getItem("qv_role") || "";
+    let activeCapsuleIndex = -1;
 
+    const mainNav = document.getElementById("mainNav");
     const navButtons = document.querySelectorAll("nav button[data-page]");
     const pages = document.querySelectorAll(".page");
     const adminNavBtn = /** @type {HTMLElement | null} */ (document.getElementById("adminNavBtn"));
+    const welcomeBanner = document.getElementById("welcomeBanner");
     const userBadge = document.getElementById("userBadge");
+    const progressStamps = document.getElementById("progressStamps");
     const holidayBanner = document.getElementById("holidayBanner");
     const boxingDayCard = document.getElementById("boxingDayCard");
     const prizeGrid = document.getElementById("prizeGrid");
+    const envelopeGrid = document.getElementById("envelopeGrid");
+    const progressGrid = document.getElementById("progressGrid");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
 
     function getTanzaniaDateParts() {
       const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -441,9 +478,20 @@
       return { hour: Number(hourStr), minute: Number(minuteStr) };
     }
 
+    function getTimeOfDayGreeting() {
+      const { hour } = getTanzaniaClockParts();
+      if (hour >= 5 && hour < 12) return { period: "Morning", label: "Good morning" };
+      if (hour >= 12 && hour < 17) return { period: "Afternoon", label: "Good afternoon" };
+      if (hour >= 17 && hour < 22) return { period: "Evening", label: "Good evening" };
+      return { period: "Night", label: "Late-night check-in" };
+    }
+
+    function isNightTime() {
+      const { hour } = getTanzaniaClockParts();
+      return hour >= 20 || hour < 5;
+    }
+
     function isStoryNightUnlocked() {
-      const preview = sessionStorage.getItem(STORAGE_NIGHT_LOCK_PREVIEW) || "auto";
-      if (preview === "unlocked") return true;
       const { hour } = getTanzaniaClockParts();
       return hour >= 23;
     }
@@ -455,6 +503,215 @@
       const h = Math.floor(diff / 60);
       const m = diff % 60;
       return `Locked until 23:00 EAT (opens in ${h}h ${m}m)`;
+    }
+
+    function getProgress() {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_PROGRESS) || "null");
+      return Object.assign(
+        {
+          visits: 0,
+          streak: 0,
+          lastVisitDate: "",
+          quizzesAnswered: 0,
+          quizMatches: 0,
+          riddlesRevealed: 0,
+          endingsDiscovered: []
+        },
+        raw || {}
+      );
+    }
+
+    function saveProgress(next) {
+      localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(next));
+    }
+
+    function recordLoginVisit(role) {
+      if (role !== "user") return;
+      const p = getProgress();
+      const today = getTanzaniaDateParts();
+      const todayIdx = getTanzaniaDayIndex();
+      p.visits += 1;
+      if (p.lastVisitDate !== today) {
+        if (p.lastVisitDate) {
+          const [py, pm, pd] = p.lastVisitDate.split("-").map(Number);
+          const prevIdx = Math.floor(Date.UTC(py, pm - 1, pd, 0, 0, 0, 0) / 86400000);
+          p.streak = todayIdx - prevIdx === 1 ? p.streak + 1 : 1;
+        } else {
+          p.streak = 1;
+        }
+        p.lastVisitDate = today;
+      }
+      saveProgress(p);
+    }
+
+    function recordEndingDiscovered(storyId, endingText) {
+      const match = endingText.match(/\[Ending:\s*([^\]]+)\]/);
+      if (!match) return;
+      const key = `${storyId}:${match[1].trim()}`;
+      const p = getProgress();
+      if (!p.endingsDiscovered.includes(key)) {
+        p.endingsDiscovered.push(key);
+        saveProgress(p);
+        renderProgression();
+      }
+    }
+
+    const loginCapsules = [
+      { type: "Inside Joke", text: "Official ruling: if you're 'just checking in for a second,' it's legally a 45-minute conversation." },
+      { type: "Song Pick", text: "Queue for tonight: a slow R&B / acoustic track with the volume just low enough to hear rain." },
+      { type: "Photo Caption", text: "'Pretending I wasn't smiling at my screen' — frame one, no retakes." },
+      { type: "Inside Joke", text: "Reminder that 'I'm fine' still triggers an automatic secondary check-in." },
+      { type: "Song Pick", text: "Late-drive pick: something warm with bass that makes streetlights look like film grain." },
+      { type: "Photo Caption", text: "Golden hour called; it asked if you're actually taking a break today." }
+    ];
+
+    function spinLoginCapsule(forceNew = true) {
+      const lastIdx = Number(localStorage.getItem(STORAGE_LAST_CAPSULE) ?? -1);
+      let idx = activeCapsuleIndex;
+      if (forceNew || idx < 0) {
+        const candidates = loginCapsules.map((_, i) => i).filter((i) => i !== lastIdx);
+        idx = candidates[Math.floor(Math.random() * candidates.length)];
+        localStorage.setItem(STORAGE_LAST_CAPSULE, String(idx));
+      }
+      activeCapsuleIndex = idx;
+      const item = loginCapsules[idx];
+      const tag = document.getElementById("capsuleType");
+      const text = document.getElementById("capsuleText");
+      if (tag) tag.textContent = `Login Capsule • ${item.type}`;
+      if (text) text.textContent = item.text;
+    }
+
+    document.getElementById("nextCapsuleBtn")?.addEventListener("click", () => spinLoginCapsule(true));
+
+    const envelopesData = [
+      {
+        id: "tired",
+        title: "Open when tired 😴",
+        note: "You don't have to solve tomorrow tonight. Drink some water, drop your shoulders, and rest.",
+        linkLabel: "Calm sleep-rain audio",
+        linkUrl: "https://www.youtube.com/results?search_query=rain+sounds+for+sleeping"
+      },
+      {
+        id: "overthinking",
+        title: "Open when overthinking 🌀",
+        note: "Name three things you can see right now. Most worries in your head aren't emergencies.",
+        linkLabel: "5-minute grounding track",
+        linkUrl: "https://www.youtube.com/results?search_query=guided+breathing+calm+down"
+      },
+      {
+        id: "laugh",
+        title: "Open when you need a laugh 😄",
+        note: "Plot twist: you're still the main character, even when your hair refuses to cooperate.",
+        linkLabel: "Feel-good playlist search",
+        linkUrl: "https://www.youtube.com/results?search_query=feel+good+throwback+playlist"
+      },
+      {
+        id: "missing",
+        title: "Open when missing you 🩷",
+        note: "Distance edits the timing, not the warmth. Save a thought and drop it in Feedback for me.",
+        linkLabel: "Late-night acoustic search",
+        linkUrl: "https://www.youtube.com/results?search_query=late+night+acoustic+chill"
+      }
+    ];
+
+    function getOpenedEnvelopes() {
+      return /** @type {string[]} */ (JSON.parse(localStorage.getItem(STORAGE_OPENED_ENVELOPES) || "[]"));
+    }
+
+    function renderEnvelopes() {
+      if (!envelopeGrid) return;
+      const opened = getOpenedEnvelopes();
+      envelopeGrid.innerHTML = envelopesData.map((env) => {
+        const isOpen = opened.includes(env.id);
+        return `
+          <div class="envelope-box ${isOpen ? "opened" : ""}">
+            <strong>${env.title}</strong>
+            ${isOpen
+              ? `<p class="note-display prize-note">"${env.note}"</p>
+                 <a class="envelope-link" href="${env.linkUrl}" target="_blank" rel="noopener noreferrer">${env.linkLabel} ↗</a>`
+              : `<p class="muted">Sealed envelope.</p>
+                 <button type="button" data-env-id="${env.id}">Open Envelope</button>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      envelopeGrid.querySelectorAll("button[data-env-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = /** @type {HTMLElement} */ (btn).dataset.envId || "";
+          const openedNow = getOpenedEnvelopes();
+          if (id && !openedNow.includes(id)) {
+            openedNow.push(id);
+            localStorage.setItem(STORAGE_OPENED_ENVELOPES, JSON.stringify(openedNow));
+          }
+          renderEnvelopes();
+          renderProgression();
+        });
+      });
+    }
+
+    const MOOD_KEY_MAP = {
+      "Happy 😊": "happy",
+      "Playful 😜": "playful",
+      "Tired 😴": "tired",
+      "Missing you 🩷": "missing",
+      "Stressed 😮‍💨": "stressed"
+    };
+
+    const moodPairings = {
+      happy: {
+        tip: "Ride that wave—pick a bonus question or save a quick memory.",
+        ctaLabel: "Open Questions",
+        targetPage: "questions",
+        prefill: ""
+      },
+      playful: {
+        tip: "Challenge yourself with a riddle or spin another capsule.",
+        ctaLabel: "Try a Riddle",
+        targetPage: "puzzles",
+        prefill: ""
+      },
+      tired: {
+        tip: "Keep it light tonight. Unwrap 'Open when tired' above or send a 1-line check-in.",
+        ctaLabel: "Draft 'Tired' Note",
+        targetPage: "feedback",
+        prefill: "Quick check-in: I'm feeling pretty tired today."
+      },
+      missing: {
+        tip: "Leave a short note in Feedback so I see it when I check in.",
+        ctaLabel: "Write a Note",
+        targetPage: "feedback",
+        prefill: "Missing you a bit today—sending this over."
+      },
+      stressed: {
+        tip: "Unclench your jaw and take one slow breath. No heavy tasks required right now.",
+        ctaLabel: "Vent in Feedback",
+        targetPage: "feedback",
+        prefill: "Feeling a bit stressed today: "
+      }
+    };
+
+    function renderMoodAction(mood) {
+      const box = document.getElementById("moodActionBox");
+      if (!box) return;
+      const key = MOOD_KEY_MAP[mood];
+      const pair = key ? moodPairings[key] : null;
+      if (!pair) {
+        box.className = "action-box holiday-hidden";
+        return;
+      }
+      box.className = "action-box";
+      box.innerHTML = `
+        <div><strong>Next step for ${escapeHtml(mood)}:</strong> ${escapeHtml(pair.tip)}</div>
+        <button type="button" class="secondary" id="moodActionBtn">${escapeHtml(pair.ctaLabel)}</button>
+      `;
+      document.getElementById("moodActionBtn")?.addEventListener("click", () => {
+        if (pair.prefill) {
+          const fb = /** @type {HTMLTextAreaElement | null} */ (document.getElementById("feedbackInput"));
+          if (fb && !fb.value.trim()) fb.value = pair.prefill;
+        }
+        showPage(pair.targetPage);
+      });
     }
 
     const boxingPrizes = [
@@ -474,16 +731,13 @@
         id: "spark",
         title: "Prize 3: Future Chapter Ticket 🩷",
         sweetNote: "Your story still has its best chapters ahead—and I'm always glad to be in your corner.",
-        bondPrompt: "Bonding prompt: Drop a song or one wish for the new year inside our Chat tab."
+        bondPrompt: "Bonding prompt: Drop a song or one wish for the new year inside our Feedback tab."
       }
     ];
 
     function renderHolidayState() {
-      const preview = sessionStorage.getItem(STORAGE_HOLIDAY_PREVIEW) || "auto";
       const tzDate = getTanzaniaDateParts().slice(5);
-      const mode = preview === "auto"
-        ? (tzDate === "12-25" ? "xmas" : tzDate === "12-26" ? "boxing" : "none")
-        : preview;
+      const mode = tzDate === "12-25" ? "xmas" : tzDate === "12-26" ? "boxing" : "none";
 
       if (!holidayBanner || !boxingDayCard) return;
 
@@ -534,29 +788,67 @@
       });
     }
 
-    const holidayPreviewSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById("holidayPreviewSelect"));
-    if (holidayPreviewSelect) {
-      holidayPreviewSelect.value = sessionStorage.getItem(STORAGE_HOLIDAY_PREVIEW) || "auto";
-      holidayPreviewSelect.addEventListener("change", () => {
-        sessionStorage.setItem(STORAGE_HOLIDAY_PREVIEW, holidayPreviewSelect.value);
-        renderHolidayState();
-      });
+    function renderProgression() {
+      const p = getProgress();
+      const readStories = getReadStories().length;
+      const openedEnvs = getOpenedEnvelopes().length;
+      const endingsCount = p.endingsDiscovered.length;
+
+      if (progressStamps) {
+        progressStamps.innerHTML = `
+          <span class="stamp">🔥 ${p.streak}d streak</span>
+          <span class="stamp">📖 ${readStories} stories</span>
+          <span class="stamp">✨ ${endingsCount} endings</span>
+          <span class="stamp">🧩 ${p.riddlesRevealed} riddles</span>
+          <span class="stamp">✉️ ${openedEnvs}/${envelopesData.length} envelopes</span>
+        `;
+      }
+
+      if (progressGrid) {
+        progressGrid.innerHTML = `
+          <div class="progress-box"><div class="progress-num">${p.visits}</div><div class="muted">Total Logins</div></div>
+          <div class="progress-box"><div class="progress-num">${p.streak}d</div><div class="muted">EAT Visit Streak</div></div>
+          <div class="progress-box"><div class="progress-num">${readStories} / ${storiesData.length}</div><div class="muted">Stories Read</div></div>
+          <div class="progress-box"><div class="progress-num">${endingsCount}</div><div class="muted">Endings Discovered</div></div>
+          <div class="progress-box"><div class="progress-num">${p.quizzesAnswered}</div><div class="muted">Quizzes Played</div></div>
+          <div class="progress-box"><div class="progress-num">${p.riddlesRevealed}</div><div class="muted">Riddles Solved</div></div>
+        `;
+      }
+
+      const adminProg = document.getElementById("adminProgressDisplay");
+      if (adminProg) {
+        adminProg.textContent = `${p.visits} logins, ${p.streak}d streak, ${readStories} stories read, ${endingsCount} endings, ${p.quizzesAnswered} quizzes, ${p.riddlesRevealed} riddles, ${openedEnvs}/${envelopesData.length} envelopes`;
+      }
     }
 
     function updateRoleUI() {
+      const isLoggedIn = currentRole === "admin" || currentRole === "user";
+      const greeting = getTimeOfDayGreeting();
+
+      if (mainNav) mainNav.className = isLoggedIn ? "" : "nav-hidden";
+      if (progressStamps) progressStamps.className = isLoggedIn ? "stamp-row" : "stamp-row nav-hidden";
+
       if (currentRole === "admin") {
-        if (userBadge) userBadge.textContent = "Logged in as: Admin (You)";
+        if (welcomeBanner) welcomeBanner.textContent = `${greeting.label}, Admin... ✨`;
+        if (userBadge) userBadge.textContent = `Logged in as: Admin (${greeting.period} EAT)`;
         if (adminNavBtn) adminNavBtn.className = "";
       } else if (currentRole === "user") {
-        if (userBadge) userBadge.textContent = "Logged in as: QuietVyn";
+        if (welcomeBanner) welcomeBanner.textContent = `${greeting.label}, Dear QuietVyn...🤗🩷😜`;
+        if (userBadge) userBadge.textContent = `Logged in as: QuietVyn (${greeting.period} EAT)`;
         if (adminNavBtn) adminNavBtn.className = "nav-hidden";
       } else {
-        if (userBadge) userBadge.textContent = "Not logged in";
+        if (welcomeBanner) welcomeBanner.textContent = "Welcome back Dear QuietVyn...🤗🩷😜";
+        if (userBadge) userBadge.textContent = `Not logged in • ${greeting.period} EAT`;
         if (adminNavBtn) adminNavBtn.className = "nav-hidden";
       }
+
+      const hint = document.getElementById("loginGreetingHint");
+      if (hint) hint.textContent = `${greeting.label}! Enter your personal passcode to continue.`;
+
       renderHolidayState();
+      renderEnvelopes();
+      renderProgression();
       renderFeedbackLists();
-      renderChat();
       renderMood();
       syncStoryNightLockUI();
     }
@@ -564,6 +856,9 @@
     /** @param {string | undefined} pageId */
     function showPage(pageId) {
       if (!pageId) return;
+      if (!currentRole && pageId !== "login") {
+        pageId = "login";
+      }
       if (pageId === "admin" && currentRole !== "admin") {
         alert("Admin login required.");
         return;
@@ -581,40 +876,54 @@
     const logoutBtn = document.getElementById("logoutBtn");
     const loginStatus = document.getElementById("loginStatus");
 
-    if (loginBtn && passwordInput && loginStatus) {
-      loginBtn.addEventListener("click", () => {
-        const code = passwordInput.value.trim();
-        if (code === ADMIN_PASSCODE) {
-          currentRole = "admin";
-          sessionStorage.setItem("qv_role", "admin");
-          passwordInput.value = "";
-          loginStatus.className = "status-ok";
-          loginStatus.textContent = "Welcome Admin! Inbox unlocked.";
-          updateRoleUI();
-          showPage("admin");
-        } else if (code === USER_PASSCODE) {
-          currentRole = "user";
-          sessionStorage.setItem("qv_role", "user");
-          passwordInput.value = "";
-          loginStatus.className = "status-ok";
-          loginStatus.textContent = "Welcome back, QuietVyn!";
-          updateRoleUI();
-          showPage("home");
-        } else {
-          loginStatus.className = "status-err";
-          loginStatus.textContent = "Wrong passcode. Try again.";
-        }
-      });
+    function handleLogin() {
+      if (!passwordInput || !loginStatus) return;
+      const code = passwordInput.value.trim();
+      const greeting = getTimeOfDayGreeting();
+
+      if (code === ADMIN_PASSCODE) {
+        currentRole = "admin";
+        sessionStorage.setItem("qv_role", "admin");
+        passwordInput.value = "";
+        loginStatus.className = "status-ok";
+        loginStatus.textContent = `${greeting.label}, Admin! Inbox unlocked.`;
+        spinLoginCapsule(true);
+        updateRoleUI();
+        showPage("admin");
+      } else if (code === USER_PASSCODE) {
+        currentRole = "user";
+        sessionStorage.setItem("qv_role", "user");
+        passwordInput.value = "";
+        recordLoginVisit("user");
+        loginStatus.className = "status-ok";
+        loginStatus.textContent = `${greeting.label}, QuietVyn!`;
+        spinLoginCapsule(true);
+        updateRoleUI();
+        showPage("home");
+      } else {
+        loginStatus.className = "status-err";
+        loginStatus.textContent = "Wrong passcode. Try again.";
+      }
     }
+
+    loginBtn?.addEventListener("click", handleLogin);
+    passwordInput?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogin();
+    });
 
     if (logoutBtn && loginStatus) {
       logoutBtn.addEventListener("click", () => {
-        const ok = confirm("Thank you QuietVyn😘 for your time. Enjoy the rest of your day ✨dear🌹");
+        const farewell = isNightTime()
+          ? "Goodnight ✨💫, sleep tight and have sweet dreamz🙃 — thank you QuietVyn for your time."
+          : "Thank you QuietVyn😘 for your time. Enjoy the rest of your day ✨dear🌹";
+        const ok = confirm(farewell);
         if (ok) {
           currentRole = "";
           sessionStorage.removeItem("qv_role");
-          loginStatus.className = "";
-          loginStatus.textContent = "Logged out.";
+          loginStatus.className = "status-ok";
+          loginStatus.textContent = isNightTime()
+            ? "Goodnight ✨💫, sleep tight and have sweet dreamz🙃"
+            : "Logged out. See you next time!";
           updateRoleUI();
           showPage("login");
         }
@@ -642,6 +951,9 @@
       const adminDisplay = document.getElementById("adminMoodDisplay");
       if (saved && adminDisplay) {
         adminDisplay.textContent = `${saved.mood} (${saved.time})`;
+      }
+      if (saved?.mood) {
+        renderMoodAction(saved.mood);
       }
     }
 
@@ -714,7 +1026,6 @@
 
     setupSearch("questionSearch", "questionList", allQuestions);
 
-    // 10 LONGER INTERACTIVE BRANCHING STORIES
     const storiesData = [
       {
         id: "before-we-were-strangers",
@@ -1104,15 +1415,6 @@
     let activeStory = null;
     const dailyStory = storiesData[getTanzaniaDayIndex() % storiesData.length];
 
-    const nightLockPreviewSelect = /** @type {HTMLSelectElement | null} */ (document.getElementById("nightLockPreviewSelect"));
-    if (nightLockPreviewSelect) {
-      nightLockPreviewSelect.value = sessionStorage.getItem(STORAGE_NIGHT_LOCK_PREVIEW) || "auto";
-      nightLockPreviewSelect.addEventListener("change", () => {
-        sessionStorage.setItem(STORAGE_NIGHT_LOCK_PREVIEW, nightLockPreviewSelect.value);
-        syncStoryNightLockUI();
-      });
-    }
-
     function getReadStories() {
       return /** @type {string[]} */ (JSON.parse(localStorage.getItem(STORAGE_READ_STORIES) || "[]"));
     }
@@ -1133,6 +1435,10 @@
       readerMeta.textContent = story.vibe;
       readerText.textContent = scene.text;
       readerChoices.innerHTML = "";
+
+      if (scene.choices.length === 0) {
+        recordEndingDiscovered(story.id, scene.text);
+      }
 
       scene.choices.forEach((choice) => {
         const btn = document.createElement("button");
@@ -1229,6 +1535,7 @@
       localStorage.setItem(STORAGE_READ_STORIES, JSON.stringify(list));
       updateReadButton();
       renderStoryCards();
+      renderProgression();
     });
 
     const quizData = [
@@ -1263,8 +1570,14 @@
         b.textContent = opt;
         b.className = "secondary";
         b.onclick = () => {
-          res.className = i === item.ans ? "status-ok" : "status-warn";
-          res.textContent = i === item.ans ? "Great taste! We match on that one ✨" : "Love that answer too 😄";
+          const matched = i === item.ans;
+          const p = getProgress();
+          p.quizzesAnswered += 1;
+          if (matched) p.quizMatches += 1;
+          saveProgress(p);
+          renderProgression();
+          res.className = matched ? "status-ok" : "status-warn";
+          res.textContent = matched ? "Great taste! We match on that one ✨" : "Love that answer too 😄";
         };
         box.appendChild(b);
       });
@@ -1303,6 +1616,10 @@
     document.getElementById("revealAnswerBtn")?.addEventListener("click", () => {
       const a = document.getElementById("riddleAnswer");
       if (a) a.textContent = riddles[riddleIndex].a;
+      const p = getProgress();
+      p.riddlesRevealed += 1;
+      saveProgress(p);
+      renderProgression();
     });
     document.getElementById("nextRiddleBtn")?.addEventListener("click", () => {
       riddleIndex = (riddleIndex + 1) % riddles.length;
@@ -1331,19 +1648,19 @@
 
       userBox.innerHTML = items.map((item) => `
         <div class="feedback-item">
-          <div>${item.text}</div>
-          <small class="muted">${item.time}</small>
-          ${item.reply ? `<div class="reply-box"><strong>Reply:</strong> ${item.reply}</div>` : "<small class='muted'>Waiting for reply...</small>"}
+          <div>${escapeHtml(item.text)}</div>
+          <small class="muted">${escapeHtml(item.time)}</small>
+          ${item.reply ? `<div class="reply-box"><strong>Reply:</strong> ${escapeHtml(item.reply)}</div>` : "<small class='muted'>Waiting for reply...</small>"}
         </div>
       `).join("");
 
       adminBox.innerHTML = items.map((item, idx) => `
         <div class="feedback-item">
-          <div>${item.text}</div>
-          <small class="muted">${item.time}</small>
-          ${item.reply ? `<div class="reply-box"><strong>Your Reply:</strong> ${item.reply}</div>` : ""}
+          <div>${escapeHtml(item.text)}</div>
+          <small class="muted">${escapeHtml(item.time)}</small>
+          ${item.reply ? `<div class="reply-box"><strong>Your Reply:</strong> ${escapeHtml(item.reply)}</div>` : ""}
           <div>
-            <input type="text" id="replyInput_${idx}" placeholder="Write a reply..." value="${item.reply || ""}">
+            <input type="text" id="replyInput_${idx}" placeholder="Write a reply..." value="${escapeHtml(item.reply || "")}">
             <button type="button" data-reply-idx="${idx}">Save Reply</button>
           </div>
         </div>
@@ -1389,52 +1706,12 @@
       window.location.href = `mailto:${YOUR_EMAIL}?subject=${subject}&body=${body}`;
     });
 
-    function getChat() {
-      return JSON.parse(localStorage.getItem(STORAGE_CHAT) || "[]");
-    }
-    function renderChat() {
-      const box = document.getElementById("chatBox");
-      if (!box) return;
-      const messages = getChat();
-      const myName = currentRole === "admin" ? "Admin" : "QuietVyn";
-      box.innerHTML = messages.length
-        ? messages.map((m) => `
-            <div class="msg ${m.sender === myName ? "me" : "other"}">
-              <div>${m.text}</div>
-              <small>${m.sender} • ${m.time}</small>
-            </div>
-          `).join("")
-        : "<p class='muted'>No messages yet. Say hi! 👋</p>";
-      box.scrollTop = box.scrollHeight;
-    }
-
-    const chatInput = /** @type {HTMLInputElement | null} */ (document.getElementById("chatInput"));
-    document.getElementById("sendChatBtn")?.addEventListener("click", () => {
-      if (!chatInput) return;
-      const text = chatInput.value.trim();
-      if (!text) return;
-      const sender = currentRole === "admin" ? "Admin" : "QuietVyn";
-      const msgs = getChat();
-      msgs.push({ sender, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
-      localStorage.setItem(STORAGE_CHAT, JSON.stringify(msgs));
-      chatInput.value = "";
-      renderChat();
-    });
-
-    document.getElementById("clearChatBtn")?.addEventListener("click", () => {
-      if (confirm("Clear all chat messages?")) {
-        localStorage.removeItem(STORAGE_CHAT);
-        renderChat();
-      }
-    });
-
+    if (currentRole) spinLoginCapsule(false);
     updateRoleUI();
     showPage(currentRole === "admin" ? "admin" : currentRole === "user" ? "home" : "login");
-    setInterval(syncStoryNightLockUI, 30000);
-
-    window.addEventListener("beforeunload", (e) => {
-      e.preventDefault();
-    });
+    setInterval(() => {
+      updateRoleUI();
+    }, 30000);
   </script>
 </body>
 </html>
